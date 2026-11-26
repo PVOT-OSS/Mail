@@ -29,13 +29,13 @@ val featureReaderModule = module {
             ioDispatcher = Dispatchers.IO,
         )
     }
+    factory { ThreadActions(messagingController = get(), pendingActions = get()) }
     viewModel { (reference: MessageReference) ->
         ReaderViewModel(
             reference = reference,
             loader = get(),
-            messagingController = get(),
+            threadActions = get(),
             attachmentOpener = get(),
-            pendingActions = get(),
         )
     }
 }

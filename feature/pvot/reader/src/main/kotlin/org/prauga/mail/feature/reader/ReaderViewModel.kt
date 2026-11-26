@@ -6,7 +6,6 @@ package org.prauga.mail.feature.reader
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.k9mail.legacy.message.controller.MessageReference
-import com.fsck.k9.controller.MessagingControllerWrapper
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
@@ -25,8 +24,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.thunderbird.core.common.mail.Flag
-import org.prauga.mail.core.mailactions.MailActionKind
-import org.prauga.mail.core.mailactions.PendingMailActions
 
 sealed interface ReaderEffect {
     data object AttachmentFailed : ReaderEffect
@@ -50,9 +47,8 @@ data class ReaderUiState(
 class ReaderViewModel(
     private val reference: MessageReference,
     private val loader: MessageLoader,
-    private val messagingController: MessagingControllerWrapper,
+    private val threadActions: ThreadActions,
     private val attachmentOpener: AttachmentOpener,
-    private val pendingActions: PendingMailActions,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(ReaderUiState())
@@ -80,7 +76,29 @@ class ReaderViewModel(
         }
     }
 
-    fun toggle(entry: ThreadEntry) {
+    fun onEvent(event: ReaderEvent) {
+        when (event) {
+            is ReaderEvent.Toggle -> toggle(event.entry)
+
+            ReaderEvent.ShowAllMessages -> mutableState.update { it.copy(showAllMessages = true) }
+
+            is ReaderEvent.LoadRemoteImages -> mutableState.update {
+                it.copy(remoteImagesShown = (it.remoteImagesShown + event.entry.key).toImmutableSet())
+            }
+
+            is ReaderEvent.OpenAttachment -> openAttachment(event.entry, event.attachment)
+
+            ReaderEvent.Archive -> closeAfter(threadActions::archive)
+
+            ReaderEvent.Delete -> closeAfter(threadActions::delete)
+
+            ReaderEvent.MarkUnread -> closeAfter { threadActions.setFlag(it.last(), Flag.SEEN, false) }
+
+            ReaderEvent.ToggleFlag -> toggleFlag()
+        }
+    }
+
+    private fun toggle(entry: ThreadEntry) {
         val isExpanded = entry.key in mutableState.value.expanded
         mutableState.update { state ->
             val expanded = if (isExpanded) state.expanded - entry.key else state.expanded + entry.key
@@ -89,41 +107,16 @@ class ReaderViewModel(
         if (!isExpanded) loadBody(entry)
     }
 
-    fun showAllMessages() {
-        mutableState.update { it.copy(showAllMessages = true) }
-    }
-
-    fun loadRemoteImages(entry: ThreadEntry) {
-        mutableState.update { it.copy(remoteImagesShown = (it.remoteImagesShown + entry.key).toImmutableSet()) }
-    }
-
-    fun openAttachment(entry: ThreadEntry, attachment: ReaderAttachment) {
+    private fun openAttachment(entry: ThreadEntry, attachment: ReaderAttachment) {
         viewModelScope.launch {
             if (!attachmentOpener.open(entry.reference, attachment)) effectChannel.send(ReaderEffect.AttachmentFailed)
         }
     }
 
-    fun archive() = closeAfter { entries ->
-        val references = entries.map(ThreadEntry::reference)
-        pendingActions.add(MailActionKind.ARCHIVE, entries.keys()) { messagingController.archiveMessages(references) }
-    }
-
-    fun delete() = closeAfter { entries ->
-        val references = entries.map(ThreadEntry::reference)
-        pendingActions.add(MailActionKind.DELETE, entries.keys()) { messagingController.deleteMessages(references) }
-    }
-
-    private fun List<ThreadEntry>.keys(): Set<Long> = mapTo(HashSet(), ThreadEntry::key)
-
-    fun markUnread() = closeAfter { entries ->
-        val newest = entries.last()
-        messagingController.setFlag(newest.reference.accountId, listOf(newest.key), Flag.SEEN, false)
-    }
-
-    fun toggleFlag() {
+    private fun toggleFlag() {
         val newest = mutableState.value.entries.lastOrNull() ?: return
         val flagged = !mutableState.value.isFlagged
-        messagingController.setFlag(newest.reference.accountId, listOf(newest.key), Flag.FLAGGED, flagged)
+        threadActions.setFlag(newest, Flag.FLAGGED, flagged)
         mutableState.update { it.copy(isFlagged = flagged) }
     }
 
@@ -138,9 +131,7 @@ class ReaderViewModel(
         if (entry.key in mutableState.value.messages) return
         viewModelScope.launch {
             loader.load(entry.reference).onSuccess { message ->
-                if (message.isUnread) {
-                    messagingController.setFlag(entry.reference.accountId, listOf(message.databaseId), Flag.SEEN, true)
-                }
+                if (message.isUnread) threadActions.setFlag(entry, Flag.SEEN, true)
                 mutableState.update { state ->
                     state.copy(
                         messages = (state.messages + (entry.key to message)).toImmutableMap(),

@@ -64,10 +64,10 @@ fun ReaderScreen(
                 ReaderBottomBar(
                     isFlagged = state.isFlagged,
                     actions = ReaderBarActions(
-                        onArchive = viewModel::archive,
-                        onDelete = viewModel::delete,
-                        onToggleFlag = viewModel::toggleFlag,
-                        onMarkUnread = viewModel::markUnread,
+                        onArchive = { viewModel.onEvent(ReaderEvent.Archive) },
+                        onDelete = { viewModel.onEvent(ReaderEvent.Delete) },
+                        onToggleFlag = { viewModel.onEvent(ReaderEvent.ToggleFlag) },
+                        onMarkUnread = { viewModel.onEvent(ReaderEvent.MarkUnread) },
                         onReply = { kind -> state.entries.lastOrNull()?.let { onReply(it.reference, kind) } },
                     ),
                 )
@@ -90,10 +90,12 @@ fun ReaderScreen(
                     bottom = padding.calculateBottomPadding() + PvotSpacing.L,
                 ),
                 actions = ConversationActions(
-                    onToggle = viewModel::toggle,
-                    onShowAll = viewModel::showAllMessages,
-                    onLoadRemoteImages = viewModel::loadRemoteImages,
-                    onOpenAttachment = viewModel::openAttachment,
+                    onToggle = { viewModel.onEvent(ReaderEvent.Toggle(it)) },
+                    onShowAll = { viewModel.onEvent(ReaderEvent.ShowAllMessages) },
+                    onLoadRemoteImages = { viewModel.onEvent(ReaderEvent.LoadRemoteImages(it)) },
+                    onOpenAttachment = { entry, attachment ->
+                        viewModel.onEvent(ReaderEvent.OpenAttachment(entry, attachment))
+                    },
                     onSuspiciousLink = { url, link -> linkToCheck = url to link },
                 ),
             )
