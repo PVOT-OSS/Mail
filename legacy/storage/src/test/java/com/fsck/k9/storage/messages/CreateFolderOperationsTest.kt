@@ -4,6 +4,8 @@ import android.database.sqlite.SQLiteDatabase
 import app.k9mail.legacy.mailstore.CreateFolderInfo
 import app.k9mail.legacy.mailstore.FolderSettings
 import assertk.assertThat
+import assertk.assertions.containsAll
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import com.fsck.k9.mail.FolderType
@@ -101,4 +103,30 @@ class CreateFolderOperationsTest : RobolectricTest() {
             ),
         )
     }
+
+    @Test
+    fun `creating a folder whose server id already exists keeps the existing folder`() {
+        val existingIds = createFolderOperations.createFolders(listOf(folderInfo("inbox")))
+
+        val secondIds = createFolderOperations.createFolders(listOf(folderInfo("inbox"), folderInfo("sent")))
+
+        val folders = sqliteDatabase.readFolders()
+        assertThat(folders.map { it.serverId }).containsExactlyInAnyOrder("inbox", "sent")
+        assertThat(secondIds).containsAll(*existingIds.toTypedArray())
+        assertThat(secondIds).hasSize(2)
+    }
+
+    private fun folderInfo(serverId: String) = CreateFolderInfo(
+        serverId = serverId,
+        name = serverId,
+        type = FolderType.REGULAR,
+        settings = FolderSettings(
+            visibleLimit = 10,
+            isVisible = true,
+            isSyncEnabled = false,
+            isNotificationsEnabled = true,
+            isPushEnabled = false,
+            inTopGroup = true,
+        ),
+    )
 }

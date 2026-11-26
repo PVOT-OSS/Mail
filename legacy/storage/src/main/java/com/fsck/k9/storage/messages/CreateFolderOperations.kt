@@ -1,6 +1,7 @@
 package com.fsck.k9.storage.messages
 
 import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
 import app.k9mail.legacy.mailstore.CreateFolderInfo
 import com.fsck.k9.mailstore.LockableDatabase
 import com.fsck.k9.mailstore.toDatabaseFolderType
@@ -13,6 +14,11 @@ internal class CreateFolderOperations(
     fun createFolders(folders: List<CreateFolderInfo>): Set<Long> = buildSet {
         lockableDatabase.execute(true) { db ->
             for (folder in folders) {
+                val existingId = db.findFolderId(folder.serverId)
+                if (existingId != null) {
+                    add(existingId)
+                    continue
+                }
                 val folderSettings = folder.settings
                 val values = ContentValues().apply {
                     put("name", folder.name.replace("\\[(Gmail|Google Mail)]/".toRegex(), ""))
@@ -35,3 +41,7 @@ internal class CreateFolderOperations(
         }
     }
 }
+
+private fun SQLiteDatabase.findFolderId(serverId: String): Long? =
+    query("folders", arrayOf("id"), "server_id = ? AND local_only = 0", arrayOf(serverId), null, null, null)
+        .use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
