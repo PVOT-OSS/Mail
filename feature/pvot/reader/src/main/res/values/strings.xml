@@ -23,4 +23,8 @@
     <string name="reader_reply">Reply</string>
     <string name="reader_reply_all">Reply all</string>
     <string name="reader_forward">Forward</string>
+    <plurals name="reader_more_messages">
+        <item quantity="one">%d more message</item>
+        <item quantity="other">%d more messages</item>
+    </plurals>
 </resources>

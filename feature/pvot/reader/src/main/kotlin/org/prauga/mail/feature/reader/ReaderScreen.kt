@@ -91,6 +91,7 @@ fun ReaderScreen(
                 ),
                 actions = ConversationActions(
                     onToggle = viewModel::toggle,
+                    onShowAll = viewModel::showAllMessages,
                     onLoadRemoteImages = viewModel::loadRemoteImages,
                     onOpenAttachment = viewModel::openAttachment,
                     onSuspiciousLink = { url, link -> linkToCheck = url to link },
@@ -110,6 +111,7 @@ internal class ReaderBarActions(
 
 internal class ConversationActions(
     val onToggle: (ThreadEntry) -> Unit,
+    val onShowAll: () -> Unit,
     val onLoadRemoteImages: (ThreadEntry) -> Unit,
     val onOpenAttachment: (ThreadEntry, ReaderAttachment) -> Unit,
     val onSuspiciousLink: (String, SuspiciousLink) -> Unit,
@@ -128,17 +130,22 @@ private fun Conversation(state: ReaderUiState, contentPadding: PaddingValues, ac
                 modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
             )
         }
-        items(state.entries, key = { it.key }) { entry ->
-            if (entry.key in state.expanded) {
-                ExpandedMessage(
-                    entry = entry,
-                    message = state.messages[entry.key],
-                    showRemoteImages = entry.key in state.remoteImagesShown,
-                    canCollapse = canCollapse,
-                    actions = actions,
-                )
-            } else {
-                CollapsedMessage(entry = entry, onClick = { actions.onToggle(entry) })
+        val items = state.entries.conversationItems(state.expanded, state.showAllMessages)
+        items(items, key = { it.key }) { item ->
+            when (item) {
+                is ConversationItem.Folded -> FoldedMessages(count = item.count, onClick = actions.onShowAll)
+
+                is ConversationItem.Message -> if (item.entry.key in state.expanded) {
+                    ExpandedMessage(
+                        entry = item.entry,
+                        message = state.messages[item.entry.key],
+                        showRemoteImages = item.entry.key in state.remoteImagesShown,
+                        canCollapse = canCollapse,
+                        actions = actions,
+                    )
+                } else {
+                    CollapsedMessage(entry = item.entry, onClick = { actions.onToggle(item.entry) })
+                }
             }
         }
     }

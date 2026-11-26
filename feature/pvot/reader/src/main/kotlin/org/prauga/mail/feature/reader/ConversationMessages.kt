@@ -3,7 +3,6 @@
 
 package org.prauga.mail.feature.reader
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,18 +16,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.prauga.pvot.coreui.PvotLoadingContent
+import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotCardDefaults
 import com.prauga.pvot.designsystem.components.list.PvotAvatar
+import com.prauga.pvot.designsystem.theme.PvotShapes
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.text.DateFormat
 import java.util.Date
 
 private val AvatarSize = 40.dp
+private val CompactAvatarSize = 32.dp
 private val LoadingHeight = 96.dp
 
 @Composable
@@ -39,7 +43,7 @@ internal fun ExpandedMessage(
     canCollapse: Boolean,
     actions: ConversationActions,
 ) {
-    Column {
+    MessageCard(inThread = canCollapse) {
         MessageHeaderRow(
             entry = entry,
             recipients = message?.recipients,
@@ -64,30 +68,56 @@ internal fun ExpandedMessage(
                 onOpen = { attachment -> actions.onOpenAttachment(entry, attachment) },
             )
         }
-        Separator()
     }
 }
 
 @Composable
 internal fun CollapsedMessage(entry: ThreadEntry, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick)) {
+    MessageCard(inThread = true, onClick = onClick) {
         Row(
             modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M),
             horizontalArrangement = Arrangement.spacedBy(PvotSpacing.M),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            PvotAvatar(name = entry.senderName, colorKey = entry.senderAddress, size = AvatarSize)
+            PvotAvatar(name = entry.senderName, colorKey = entry.senderAddress, size = CompactAvatarSize)
             Column(Modifier.weight(1f)) {
                 SenderLine(entry)
                 Text(
                     text = entry.preview,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Separator()
+    }
+}
+
+@Composable
+internal fun FoldedMessages(count: Int, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(vertical = PvotSpacing.XS), contentAlignment = Alignment.Center) {
+        PvotCard(onClick = onClick, shape = PvotShapes.Pill) {
+            Text(
+                text = pluralStringResource(R.plurals.reader_more_messages, count, count),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageCard(inThread: Boolean, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    PvotCard(
+        onClick = onClick,
+        colors = if (inThread) PvotCardDefaults.colors() else PvotCardDefaults.colors(Color.Transparent),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = if (inThread) PvotSpacing.M else 0.dp, vertical = PvotSpacing.XS),
+    ) {
+        content()
     }
 }
 
@@ -132,15 +162,4 @@ private fun SenderLine(entry: ThreadEntry) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-@Composable
-private fun Separator(thickness: Dp = Dp.Hairline) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PvotSpacing.L)
-            .height(thickness)
-            .background(MaterialTheme.colorScheme.outlineVariant),
-    )
 }

@@ -41,6 +41,7 @@ data class ReaderUiState(
     val messages: ImmutableMap<Long, ReaderMessage> = persistentMapOf(),
     val remoteImagesShown: ImmutableSet<Long> = persistentSetOf(),
     val isFlagged: Boolean = false,
+    val showAllMessages: Boolean = false,
 ) {
     val subject: String?
         get() = messages.values.firstOrNull()?.subject
@@ -86,6 +87,10 @@ class ReaderViewModel(
             state.copy(expanded = expanded.toImmutableSet())
         }
         if (!isExpanded) loadBody(entry)
+    }
+
+    fun showAllMessages() {
+        mutableState.update { it.copy(showAllMessages = true) }
     }
 
     fun loadRemoteImages(entry: ThreadEntry) {
