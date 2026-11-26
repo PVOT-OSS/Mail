@@ -15,4 +15,5 @@
     <string name="composer_cc_bcc_from">Cc/Bcc, From: %1$s</string>
     <string name="composer_choose_from">Choose the sender</string>
     <string name="composer_send_failed">Couldn\'t send the message</string>
+    <string name="composer_attachment">Attached: %1$s</string>
 </resources>

@@ -68,6 +68,7 @@ class ComposerViewModel(
             inReplyTo = draft.inReplyTo,
             references = draft.references,
             signatureBeforeQuotedText = account.isSignatureBeforeQuotedText,
+            attachments = draft.attachments,
         )
         mutableState.update { state ->
             state.copy(
@@ -75,6 +76,7 @@ class ComposerViewModel(
                 cc = draft.cc.joinToString(", "),
                 subject = draft.subject,
                 quotedText = draft.quotedText,
+                attachmentNames = draft.attachments.map { it.name },
                 showCcBcc = draft.cc.isNotEmpty(),
             ).withSignature(account, draft.identityIndex)
         }

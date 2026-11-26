@@ -74,6 +74,15 @@ internal fun ComposerFields(state: ComposerUiState, onEvent: (ComposerEvent) -> 
                 modifier = Modifier.padding(bottom = PvotSpacing.L),
             )
         }
+        state.attachmentNames.forEach { name ->
+            Text(
+                text = stringResource(R.string.composer_attachment, name),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier.padding(bottom = PvotSpacing.S),
+            )
+        }
         state.quotedText?.let { quoted ->
             Text(
                 text = quoted.trimEnd(),

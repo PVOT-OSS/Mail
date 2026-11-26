@@ -21,6 +21,7 @@ dependencies {
     implementation(projects.core.preference.api)
     implementation(projects.feature.account.api)
     implementation(projects.feature.mail.account.api)
+    implementation(projects.feature.mail.message.reader.api)
     implementation(projects.legacy.core)
     implementation(projects.legacy.message)
     implementation(projects.mail.common)

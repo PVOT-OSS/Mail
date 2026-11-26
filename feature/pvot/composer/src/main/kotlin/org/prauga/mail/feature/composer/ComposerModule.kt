@@ -5,6 +5,7 @@ package org.prauga.mail.feature.composer
 
 import kotlinx.coroutines.Dispatchers
 import net.thunderbird.feature.account.AccountId
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -12,7 +13,16 @@ val featureComposerModule = module {
     factory {
         MessageSender(messagingController = get(), generalSettingsManager = get(), ioDispatcher = Dispatchers.IO)
     }
-    factory { ReplyDraftLoader(messagingController = get(), textQuoteCreator = get()) }
+    factory { ForwardedAttachments(context = androidContext(), logger = get()) }
+    factory {
+        ReplyDraftLoader(
+            messagingController = get(),
+            textQuoteCreator = get(),
+            extractorFactory = get(),
+            htmlSettingsProvider = get(),
+            forwardedAttachments = get(),
+        )
+    }
     viewModel { (accountId: AccountId?, source: ComposeSource?) ->
         ComposerViewModel(
             accountId = accountId,

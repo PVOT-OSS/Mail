@@ -13,6 +13,7 @@ data class ComposerUiState(
     val body: String = "",
     val signature: String? = null,
     val quotedText: String? = null,
+    val attachmentNames: List<String> = emptyList(),
     val showCcBcc: Boolean = false,
     val isSending: Boolean = false,
 ) {

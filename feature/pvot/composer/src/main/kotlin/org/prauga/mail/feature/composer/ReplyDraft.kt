@@ -8,6 +8,8 @@ import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.helper.IdentityHelper
 import com.fsck.k9.helper.ReplyToParser
 import com.fsck.k9.mail.Address
+import com.fsck.k9.mailstore.LocalMessage
+import com.fsck.k9.mailstore.MessageViewInfoExtractorFactory
 import com.fsck.k9.message.SimpleMessageFormat
 import com.fsck.k9.message.extractors.BodyTextExtractor
 import com.fsck.k9.message.quote.TextQuoteCreator
@@ -15,6 +17,7 @@ import com.fsck.k9.message.signature.TextSignatureRemover
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.feature.mail.message.reader.api.html.MessageReaderHtmlSettingsProvider
 
 private const val DEFAULT_QUOTE_PREFIX = ">"
 private val replyPrefix = Regex("^(re:|aw[:\\s])\\s*", RegexOption.IGNORE_CASE)
@@ -36,6 +39,7 @@ internal data class ReplyDraft(
     val quotedText: String,
     val inReplyTo: String?,
     val references: String?,
+    val attachments: List<ForwardedAttachment>,
 )
 
 internal fun replySubject(subject: String?): String = "Re: " + subject.orEmpty().replaceFirst(replyPrefix, "")
@@ -52,6 +56,9 @@ internal fun referencesFor(messageId: String, references: List<String>, mode: Co
 class ReplyDraftLoader(
     private val messagingController: MessagingController,
     private val textQuoteCreator: TextQuoteCreator,
+    private val extractorFactory: MessageViewInfoExtractorFactory,
+    private val htmlSettingsProvider: MessageReaderHtmlSettingsProvider,
+    private val forwardedAttachments: ForwardedAttachments,
     private val replyToParser: ReplyToParser = ReplyToParser(),
 ) {
     internal fun load(account: LegacyAccount, source: ComposeSource): ReplyDraft {
@@ -81,6 +88,14 @@ class ReplyDraftLoader(
             ),
             inReplyTo = messageId,
             references = messageId?.let { referencesFor(it, message.references.orEmpty().toList(), source.mode) },
+            attachments = if (isForward) forwardedAttachmentsOf(message) else emptyList(),
         )
+    }
+
+    private fun forwardedAttachmentsOf(message: LocalMessage): List<ForwardedAttachment> {
+        val viewInfo = extractorFactory.create(
+            htmlSettingsProvider.create(),
+        ).extractMessageForView(message, null, false)
+        return forwardedAttachments.copy(viewInfo.attachments.orEmpty())
     }
 }

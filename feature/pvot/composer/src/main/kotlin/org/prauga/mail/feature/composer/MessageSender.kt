@@ -40,6 +40,7 @@ data class ReplyHeaders(
     val inReplyTo: String?,
     val references: String?,
     val signatureBeforeQuotedText: Boolean,
+    val attachments: List<ForwardedAttachment> = emptyList(),
 )
 
 class MessageSender(
@@ -79,7 +80,7 @@ class MessageSender(
             .setIdentity(message.identity)
             .setMessageFormat(SimpleMessageFormat.TEXT)
             .setText(message.body.toCrLf())
-            .setAttachments(emptyList())
+            .setAttachments(message.reply?.attachments.orEmpty())
             .setSignature(message.identity.signature?.toCrLf())
             .setQuoteStyle(QuoteStyle.PREFIX)
             .setQuotedTextMode(if (message.reply == null) QuotedTextMode.NONE else QuotedTextMode.SHOW)
