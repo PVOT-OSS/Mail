@@ -17,6 +17,7 @@ const val DEFAULT_COMMIT_DELAY_MILLIS = 8_000L
 enum class MailActionKind {
     ARCHIVE,
     DELETE,
+    MOVE,
 }
 
 data class PendingMailAction(val id: Long, val kind: MailActionKind, val messageKeys: Set<Long>)

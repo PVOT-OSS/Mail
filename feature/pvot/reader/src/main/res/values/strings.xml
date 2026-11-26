@@ -20,6 +20,8 @@
     <string name="reader_flag">Flag</string>
     <string name="reader_unflag">Unflag</string>
     <string name="reader_mark_unread">Mark as unread</string>
+    <string name="reader_move">Move</string>
+    <string name="reader_move_to">Move to</string>
     <string name="reader_reply">Reply</string>
     <string name="reader_reply_all">Reply all</string>
     <string name="reader_forward">Forward</string>

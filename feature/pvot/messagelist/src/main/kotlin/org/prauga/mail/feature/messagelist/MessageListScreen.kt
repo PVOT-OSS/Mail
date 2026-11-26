@@ -224,7 +224,8 @@ private fun PendingActionSnackbar(
 ) {
     val message = when (action?.kind) {
         MailActionKind.DELETE -> stringResource(R.string.messagelist_deleted)
-        else -> stringResource(R.string.messagelist_archived)
+        MailActionKind.MOVE -> stringResource(R.string.messagelist_moved)
+        MailActionKind.ARCHIVE, null -> stringResource(R.string.messagelist_archived)
     }
     val undo = stringResource(R.string.messagelist_undo)
     LaunchedEffect(action?.id) {

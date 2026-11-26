@@ -39,6 +39,8 @@ data class ReaderUiState(
     val remoteImagesShown: ImmutableSet<Long> = persistentSetOf(),
     val isFlagged: Boolean = false,
     val showAllMessages: Boolean = false,
+    val canMove: Boolean = false,
+    val moveTargets: ImmutableList<MoveTarget>? = null,
 ) {
     val subject: String?
         get() = messages.values.firstOrNull()?.subject
@@ -58,6 +60,7 @@ class ReaderViewModel(
     val effects: Flow<ReaderEffect> = effectChannel.receiveAsFlow()
 
     init {
+        mutableState.update { it.copy(canMove = threadActions.canMove(reference.accountId)) }
         viewModelScope.launch {
             loader.thread(reference).fold(
                 onSuccess = { entries ->
@@ -95,6 +98,15 @@ class ReaderViewModel(
             ReaderEvent.MarkUnread -> closeAfter { threadActions.setFlag(it.last(), Flag.SEEN, false) }
 
             ReaderEvent.ToggleFlag -> toggleFlag()
+
+            ReaderEvent.OpenMove -> viewModelScope.launch {
+                val targets = threadActions.moveTargets(reference.accountId)
+                mutableState.update { it.copy(moveTargets = targets.toImmutableList()) }
+            }
+
+            ReaderEvent.DismissMove -> mutableState.update { it.copy(moveTargets = null) }
+
+            is ReaderEvent.MoveTo -> moveTo(event.target)
         }
     }
 
@@ -111,6 +123,12 @@ class ReaderViewModel(
         viewModelScope.launch {
             if (!attachmentOpener.open(entry.reference, attachment)) effectChannel.send(ReaderEffect.AttachmentFailed)
         }
+    }
+
+    private fun moveTo(target: MoveTarget) {
+        mutableState.update { it.copy(moveTargets = null) }
+        if (target.folderId == reference.folderId) return
+        closeAfter { threadActions.move(it, reference.accountId, target.folderId) }
     }
 
     private fun toggleFlag() {

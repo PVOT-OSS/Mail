@@ -26,6 +26,7 @@ dependencies {
     implementation(projects.legacy.core)
     implementation(projects.legacy.mailstore)
     implementation(projects.legacy.message)
+    implementation(projects.legacy.ui.folder)
     implementation(projects.legacy.ui.legacy)
     implementation(projects.mail.common)
 

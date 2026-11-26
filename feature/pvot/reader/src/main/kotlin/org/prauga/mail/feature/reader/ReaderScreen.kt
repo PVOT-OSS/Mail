@@ -45,6 +45,12 @@ fun ReaderScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var linkToCheck by remember { mutableStateOf<Pair<String, SuspiciousLink>?>(null) }
     SuspiciousLinkDialog(url = linkToCheck?.first, link = linkToCheck?.second, onDismiss = { linkToCheck = null })
+    MoveSheet(
+        targets = state.moveTargets,
+        currentFolderId = reference.folderId,
+        onDismiss = { viewModel.onEvent(ReaderEvent.DismissMove) },
+        onMove = { viewModel.onEvent(ReaderEvent.MoveTo(it)) },
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     val attachmentFailed = stringResource(R.string.reader_attachment_failed)
     LaunchedEffect(viewModel) {
@@ -59,20 +65,7 @@ fun ReaderScreen(
         modifier = modifier,
         snackbarHost = { PvotSnackbarHost(snackbarHostState) },
         topBar = { PvotTopBar(title = "", onBack = onBack, compact = true) },
-        bottomBar = {
-            if (state.entries.isNotEmpty()) {
-                ReaderBottomBar(
-                    isFlagged = state.isFlagged,
-                    actions = ReaderBarActions(
-                        onArchive = { viewModel.onEvent(ReaderEvent.Archive) },
-                        onDelete = { viewModel.onEvent(ReaderEvent.Delete) },
-                        onToggleFlag = { viewModel.onEvent(ReaderEvent.ToggleFlag) },
-                        onMarkUnread = { viewModel.onEvent(ReaderEvent.MarkUnread) },
-                        onReply = { kind -> state.entries.lastOrNull()?.let { onReply(it.reference, kind) } },
-                    ),
-                )
-            }
-        },
+        bottomBar = { ReaderBar(state = state, onEvent = viewModel::onEvent, onReply = onReply) },
     ) { padding ->
         when {
             state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -103,9 +96,31 @@ fun ReaderScreen(
     }
 }
 
+@Composable
+private fun ReaderBar(
+    state: ReaderUiState,
+    onEvent: (ReaderEvent) -> Unit,
+    onReply: (MessageReference, ReplyKind) -> Unit,
+) {
+    if (state.entries.isEmpty()) return
+    ReaderBottomBar(
+        isFlagged = state.isFlagged,
+        canMove = state.canMove,
+        actions = ReaderBarActions(
+            onArchive = { onEvent(ReaderEvent.Archive) },
+            onDelete = { onEvent(ReaderEvent.Delete) },
+            onMove = { onEvent(ReaderEvent.OpenMove) },
+            onToggleFlag = { onEvent(ReaderEvent.ToggleFlag) },
+            onMarkUnread = { onEvent(ReaderEvent.MarkUnread) },
+            onReply = { kind -> state.entries.lastOrNull()?.let { onReply(it.reference, kind) } },
+        ),
+    )
+}
+
 internal class ReaderBarActions(
     val onArchive: () -> Unit,
     val onDelete: () -> Unit,
+    val onMove: () -> Unit,
     val onToggleFlag: () -> Unit,
     val onMarkUnread: () -> Unit,
     val onReply: (ReplyKind) -> Unit,

@@ -29,7 +29,9 @@ val featureReaderModule = module {
             ioDispatcher = Dispatchers.IO,
         )
     }
-    factory { ThreadActions(messagingController = get(), pendingActions = get()) }
+    factory {
+        ThreadActions(messagingController = get(), pendingActions = get(), displayFolderRepository = get())
+    }
     viewModel { (reference: MessageReference) ->
         ReaderViewModel(
             reference = reference,

@@ -12,4 +12,7 @@ sealed interface ReaderEvent {
     data object Delete : ReaderEvent
     data object MarkUnread : ReaderEvent
     data object ToggleFlag : ReaderEvent
+    data object OpenMove : ReaderEvent
+    data object DismissMove : ReaderEvent
+    data class MoveTo(val target: MoveTarget) : ReaderEvent
 }
