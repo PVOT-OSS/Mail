@@ -75,13 +75,12 @@ private fun ReplyMenu(isFlagged: Boolean, actions: ReaderBarActions) {
         ),
         contentDescription = stringResource(R.string.reader_reply),
         icon = R.drawable.reader_ic_arrow_back_up,
-        backdrop = null,
     )
 }
 
 @Composable
 private fun BarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
-    PvotGlassIconButton(onClick = onClick, backdrop = null) {
+    PvotGlassIconButton(onClick = onClick) {
         Icon(painter = painterResource(icon), contentDescription = stringResource(label))
     }
 }

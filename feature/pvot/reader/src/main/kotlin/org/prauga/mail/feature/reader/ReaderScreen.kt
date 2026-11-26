@@ -64,6 +64,7 @@ fun ReaderScreen(
     PvotScreenScaffold(
         modifier = modifier,
         snackbarHost = { PvotSnackbarHost(snackbarHostState) },
+        sampleContent = false,
         topBar = { PvotTopBar(title = "", onBack = onBack, compact = true) },
         bottomBar = { ReaderBar(state = state, onEvent = viewModel::onEvent, onReply = onReply) },
     ) { padding ->
