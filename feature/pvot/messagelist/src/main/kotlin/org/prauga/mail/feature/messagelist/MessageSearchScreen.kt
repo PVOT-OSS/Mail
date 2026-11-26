@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +39,7 @@ import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.designsystem.components.PvotGlassIconButton
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSearchField
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import org.koin.compose.viewmodel.koinViewModel
@@ -54,8 +56,12 @@ fun MessageSearchScreen(
     viewModel: MessageListViewModel = koinViewModel { parametersOf(search) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pending by viewModel.pending.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    PendingActionSnackbar(pending.lastOrNull(), snackbarHostState, onEvent = viewModel::onEvent)
     PvotScreenScaffold(
         modifier = modifier,
+        snackbarHost = { PvotSnackbarHost(snackbarHostState) },
         bottomBar = {
             SearchBar(
                 query = state.query,

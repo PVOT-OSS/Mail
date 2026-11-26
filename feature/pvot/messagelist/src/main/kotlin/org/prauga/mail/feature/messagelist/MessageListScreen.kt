@@ -217,7 +217,7 @@ private fun CenteredBox(top: Dp, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun PendingActionSnackbar(
+internal fun PendingActionSnackbar(
     action: PendingMailAction?,
     snackbarHostState: SnackbarHostState,
     onEvent: (MessageListEvent) -> Unit,
