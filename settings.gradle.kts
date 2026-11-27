@@ -95,6 +95,7 @@ include(":core:pvot:syncstatus")
 include(":core:pvot:mailactions")
 include(":feature:pvot:composer")
 include(":feature:pvot:reader")
+include(":feature:pvot:onboarding")
 
 includeBuild("PvotLib")
 
